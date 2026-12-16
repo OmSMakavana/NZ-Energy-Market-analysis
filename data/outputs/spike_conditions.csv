@@ -1,0 +1,9 @@
+measure,spike_avg,same_hour_normal,difference
+total_mw,5352.439,5079.221,273.218
+hydro_mw,3295.747,2972.047,323.699
+wind_mw,190.306,414.26,-223.954
+geothermal_mw,1000.373,1076.486,-76.113
+thermal_mw,822.305,620.722,201.583
+hydro_share,0.612,0.586,0.026
+wind_share,0.036,0.082,-0.045
+thermal_share,0.155,0.117,0.038

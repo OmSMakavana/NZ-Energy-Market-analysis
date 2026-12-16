@@ -1,0 +1,5 @@
+approach,evaluation,mae
+"Regression on hour, month, node (original)",random 20% of periods,76.01
+"Regression on hour, month, node",Nov–Dec (trained Jan–Oct),50.02
+Same time yesterday,Nov–Dec (trained Jan–Oct),24.28
+"Same time, average of last 7 days",Nov–Dec (trained Jan–Oct),29.74

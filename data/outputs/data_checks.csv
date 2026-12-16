@@ -1,0 +1,8 @@
+check,result
+rows,35040
+rows_per_node,"{'BEN2201': 17520, 'OTA2201': 17520}"
+days_per_node,"{'BEN2201': 365, 'OTA2201': 365}"
+missing_days,[]
+days_not_48_periods,"[['2025-04-06', 50], ['2025-09-28', 46]]"
+negative_prices,0
+duplicate_utc_times,0

@@ -1,0 +1,5 @@
+measure,correlation_with_monthly_price
+hydro_share,-0.88
+thermal_share,0.97
+wind_share,-0.42
+avg_total_mw,-0.19

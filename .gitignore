@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Raw source data: download with `python -m src.download`
+data/raw/
+*.part
+
+# Rebuilt by `python -m src.pipeline`
+data/energy_market.db
+data/energy_market_live.db
+
+# Office / Power BI lock and temp files
+~$*
+*.pbix.bak
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,145 +1,254 @@
 # NZ Energy Market Analysis
 
-## 
+![tests](https://github.com/OmSMakavana/NZ-Energy-Market-analysis/actions/workflows/tests.yml/badge.svg)
+![weekly update](https://github.com/OmSMakavana/NZ-Energy-Market-analysis/actions/workflows/weekly-update.yml/badge.svg)
 
-## Project Overview
+An analysis of New Zealand wholesale electricity prices across 2025: when prices spike, what the generation mix looks like when they do, and what the price swings are worth to a battery owner or a business that can shift its electricity use. It covers every half-hour trading period of 2025 at two grid nodes:
 
-**Objective:** Analyse historical NZ electricity prices, build a baseline forecasting model, investigate price spikes and market conditions, and present findings in a clear dashboard.
+* `BEN2201`, **Benmore**: South Island hydro generation hub
+* `OTA2201`, **Otahuhu**: Auckland's main demand centre
 
-**Data source:** [Electricity Authority (EA) EMI](https://www.ea.govt.nz/data-and-insights/datasets/) — Final Energy Prices dataset (2025, monthly files).
+The two nodes compare a generation-rich region with a demand-heavy one. A scheduled job keeps 2026 prices up to date every week, checks their quality and refreshes a [weekly report](reports/weekly_report.md).
 
-**Nodes analysed:**
+**Tools:** Python (pandas, scikit-learn, matplotlib), SQL (SQLite), Power BI, Excel, pytest, GitHub Actions.
+**Data:** [Electricity Authority, Electricity Market Information (EMI)](https://www.emi.ea.govt.nz/Wholesale/Datasets): final energy prices and metered generation by power station.
 
-* `BEN2201` — Benmore (South Island, major hydro generation hub)
-* `OTA2201` — Otahuhu (North Island, major Auckland demand centre)
+![Power BI overview page](docs/screenshots/powerbi-overview.png)
 
-These two nodes were chosen to compare a generation-rich region against a demand-heavy region.
+---
 
-**Dataset size:** \~35,000 half-hourly price records across 2025 (both nodes combined), filtered down from the full national dataset of 243 points of connection.
+## Key findings
 
-\-----
+| | Benmore | Otahuhu |
+|-|-:|-:|
+| Average price ($/MWh) | 145.24 | 152.96 |
+| Highest price ($/MWh) | 1,841.25 | 2,430.84 |
+| Spike events (≥ $500/MWh) | 4 | 17 |
+| Battery margin, fixed daily schedule ($/yr) | 4,758 | 28,322 |
+| Saving from shifting 1 MWh/day off-peak ($/yr) | 11,130 | 24,096 |
 
-## 1\. SQL — Database \& Query Analysis
+1. **Auckland pays more and spikes harder.** Otahuhu averaged $7.72/MWh more than Benmore and had 17 of the 21 spike events. Benmore was the dearer node only in March and April.
+2. **High prices line up with gas and coal.** Month by month, the average price tracks the share of power from gas, coal and diesel almost exactly (correlation 0.97) and moves against the hydro share (−0.88). February to April, the most expensive months, were also the months most reliant on thermal generation.
+3. **Spikes happen when the wind drops.** Compared with ordinary periods at the same hour of day, spike periods had **224 MW less wind** and **202 MW more gas, coal and diesel**, on a busier grid (+273 MW total generation).
+4. **Two kinds of spike.** Every spike that hit both nodes started at 07:30 on a winter or spring morning (21, 24 and 25 July, 6 October). These were national. Late February brought a run of Auckland-only afternoon spikes instead: on 24 February Otahuhu reached $2,372/MWh while Benmore sat at $250. A gap that large points to a limit on moving power north into Auckland, not a national shortage.
+5. **The price swings have real value at Otahuhu.** A 1 MW / 2 MWh battery charging overnight and selling at the evening peak would have earned about $28,300 in 2025 (35% of the best possible with perfect foresight). At Benmore the same schedule earned only $4,800 and lost money in five months, because the daily price shape there is flatter.
+6. **Simple forecasts beat the original model.** Tested on November–December after training on January–October, "the same price as this time yesterday" has half the error of the hour/month regression ($24 vs $50/MWh). See [Forecast check](#forecast-check).
 
-Built a SQLite database (`energy\_market.db`) from the filtered dataset and wrote queries to answer core analyst questions.
+All figures are 2025 wholesale prices. Correlations show association, not proof of cause. Battery and load-shift figures are wholesale energy margins only: no network charges, battery cost or degradation.
 
-**Key queries:**
+---
 
-* Average price by node
-* Top 10 highest-priced trading periods (spike detection)
+## Power BI dashboard
 
-**Findings:**
+The dashboard is a Power BI Project in [`powerbi/`](powerbi/), stored as text files (TMDL model and PBIR report) so changes show up in git. It reads the CSVs produced by the pipeline.
 
-|Node|Avg Price ($/MWh)|Max Price ($/MWh)|Min Price ($/MWh)|
-|-|-|-|-|
-|BEN2201|145.64|1,841.25|0.01|
-|OTA2201|153.38|2,430.84|0.01|
+**To open it:**
+1. Run the pipeline (below).
+2. Open `powerbi/NZ-Energy-Market.pbip` in Power BI Desktop.
+3. Set the `DataFolder` parameter to your clone's `data\` folder (Home → Transform data → Edit parameters).
+4. Refresh.
 
-Otahuhu (OTA2201) runs consistently higher on average and produces far more extreme spikes than Benmore — consistent with its role as a demand centre distant from cheap South Island hydro generation.
+**Model:** a star schema around two fact tables (half-hourly prices, half-hourly generation), with Date and Node dimensions and smaller tables for spike events, battery results, load shifting and the forecast check. Measures are written in DAX: average, median and highest price, Auckland premium, spike periods, fuel shares and battery margins.
 
-**Top spike events identified:**
+| Page | Layout | What it shows |
+|-|-|-|
+| Overview | Headline cards over charts | Average prices, monthly and hour-of-day profiles, month-by-month table, Auckland premium |
+| Price drivers & spikes | Findings sidebar beside charts | Generation by fuel, thermal share, spike conditions vs the same hour normally, every spike event |
+| Battery & load shifting | One large chart over a results strip | Monthly battery margin by node, annual value, load-shift saving |
+| Forecast check | Chart beside an explanation | Original model vs honest evaluation vs simple baselines |
 
-|Date|Time (approx)|Node|Price ($/MWh)|
-|-|-|-|-|
-|2025-07-21|\~7:00am|OTA2201|2,430.84|
-|2025-02-24|\~12:30pm|OTA2201|2,371.62|
-|2025-02-24|\~12:00pm|OTA2201|2,231.99|
-|2025-02-24|\~11:30am|OTA2201|1,954.08|
-|2025-07-21|\~7:00am|BEN2201|1,841.25|
-|2025-10-06|\~8:00am|OTA2201|1,192.53|
-|2025-07-25|\~7:00am|OTA2201|1,031.22|
-|2025-07-11|\~1:00pm|OTA2201|1,001.00|
-|2025-10-06|\~8:00am|BEN2201|974.54|
-|2025-12-08|\~4:30pm|OTA2201|942.09|
+![Price drivers and spikes page](docs/screenshots/powerbi-drivers.png)
 
-Two notable patterns:
+![Battery and load shifting page](docs/screenshots/powerbi-battery.png)
 
-* **Feb 24, 2025** — three consecutive trading periods spiked together at OTA2201, suggesting a sustained event (e.g. generation shortfall or demand surge) rather than a single anomaly.
-* **Jul 21, 2025** — both nodes spiked on the same day, pointing to a national-level supply/demand event that hit Auckland (OTA2201) far harder than Benmore.
+![Forecast check page](docs/screenshots/powerbi-forecast.png)
 
-\---
+---
 
-## 2\. Python — Time Analysis \& Baseline Forecasting
+## Weekly automation
 
-Used pandas to engineer time features (Hour, Month, Day of Week) and build a baseline forecasting model with scikit-learn.
+A scheduled GitHub Action ([`weekly-update.yml`](.github/workflows/weekly-update.yml)) runs every Tuesday morning NZ time, and can be started by hand from the Actions tab. It runs `python -m src.weekly`:
 
-**Note on data cleaning:** One trading day (daylight saving transition) had 50 trading periods instead of the standard 48. These extra periods were filtered out to keep hourly calculations accurate.
+1. **Fetch:** downloads final prices for every day since the last update (from 1 January 2026 on the first run). Whole past months come from one monthly file. Days not yet published are left for next week.
+2. **Check:** before anything is saved, the data must pass every quality check:
+   * no missing days, and both nodes present on every day
+   * the right number of trading periods each day (46, 48 or 50 around daylight saving)
+   * no duplicate periods
+   * prices between $0 and $20,000/MWh
+   * newest day no more than 14 days old
+3. **Load:** saves the checked two-node history to `data/live/prices_ben_ota_live.csv` and rebuilds the SQLite database `data/energy_market_live.db`.
+4. **Report:** queries the database and rewrites [`reports/weekly_report.md`](reports/weekly_report.md). The report compares the latest week with the week before, the same week of 2025 and the year to date, and includes a chart of the last 8 weeks and the check results. Each run also adds a line to `reports/update_log.csv`.
+5. **Commit:** commits the refreshed data and report back to the repository.
 
-### Hourly Price Patterns
+**When something goes wrong,** the job fails and nothing is saved, so the report only ever shows checked data. GitHub emails a notification. This covers a failed check, the data site being unreachable (an outage is never mistaken for "not published yet") and a failing test. Tests run before every update.
 
-Average price by hour of day, both nodes:
+---
 
-* Prices bottom out overnight (Hours 2–4, \~$112–133/MWh)
-* Both nodes climb through the day
-* OTA2201 shows a much sharper evening peak (Hours 16–18, \~$178–182/MWh) than BEN2201 (\~$157–161/MWh)
+## How it works
 
-**Insight:** Auckland's demand-driven node shows a far more volatile daily price curve than the hydro-rich South Island node — a direct reflection of proximity to cheap generation vs. proximity to demand.
+```mermaid
+flowchart TD
+    A[Electricity Authority EMI<br/>prices + generation CSVs] -->|python -m src.download| B[data/raw/<br/>not committed]
+    B -->|python -m src.pipeline| C[Clean + timestamp<br/>src/prepare.py]
+    C --> D[data/processed/<br/>prices + generation by fuel]
+    C --> E[Analysis<br/>spikes, drivers, battery, forecast check]
+    E --> F[data/outputs/<br/>18 result tables]
+    C --> G[(SQLite<br/>energy_market.db)]
+    D --> H[Power BI dashboard]
+    F --> H
+```
 
-### Baseline Forecasting Model
+| Module | Purpose |
+|-|-|
+| `src/download.py` | Fetches the monthly price and generation files. Fills days missing from an incomplete month with daily files. |
+| `src/prepare.py` | Keeps the two nodes, turns trading periods into real NZ times, merges fuel codes, checks completeness. |
+| `src/analysis.py` | Price summaries, daily and seasonal profiles, Auckland–Benmore gap, spike events. |
+| `src/drivers.py` | Joins prices to the national generation mix; compares spikes with the same hour normally. |
+| `src/battery.py` | Battery arbitrage (fixed schedule and perfect-foresight upper limit) and load-shift savings. |
+| `src/model.py` | Re-checks the original forecast with a chronological split and simple baselines. |
+| `src/database.py` | Builds the SQLite database and holds the SQL queries. |
+| `src/pipeline.py` | Runs everything and writes the outputs. |
+| `src/weekly.py` | Weekly update: fetch new prices, quality checks, database load, report. |
 
-**Model:** Linear regression, using `Hour`, `Month`, and `Node` (encoded as 0/1) to predict price.
+### Run it
 
-**Result:** Mean Absolute Error (MAE) ≈ **$76.75/MWh** (against an average price of \~$150/MWh).
+Requires Python 3.12+. On Windows PowerShell, activate with `.venv\Scripts\Activate.ps1` instead.
 
-**Why the error is this size:** A simple linear model captures general daily and seasonal patterns but cannot anticipate sudden extreme spikes (e.g. the $2,430/MWh event), which are driven by generation shortfalls and grid constraints rather than time-of-day alone. This is an expected and honest limitation of a baseline model, it establishes a reference point that more advanced models (incorporating generation mix, demand, and outage data) would aim to beat.
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
 
-**Alternative tested — log-transformed target:** Applying a log transform to price before training reduced *relative* error but increased MAE to \~$98.74, since log-space optimises for percentage accuracy rather than raw dollar accuracy, which penalised the model more heavily on large spikes. This was tested, compared, and set aside in favour of the simpler linear baseline that was documented here as a deliberate modelling decision, not an oversight.
+python -m src.download    # about 130 MB from the Electricity Authority; skips files already downloaded
+python -m src.pipeline    # about 20 seconds
+python -m src.weekly      # optional: fetch 2026 prices, check them and refresh the weekly report
+python -m pytest          # 53 tests, no download needed
+```
 
-**Next step (not built in this iteration):** Incorporating generation mix and outage data would be required to meaningfully predict spike events, since time-of-day features alone don't capture the underlying supply-side triggers.
+---
 
-\-----
+## Data handling
 
-## 3\. Excel — Price Model \& Dashboard
+* **Every period of 2025.** The December monthly file on the EMI site stops at 30 December, so 31 December comes from the daily file. Result: 365 days, 17,520 periods per node, no gaps.
+* **Correct times on daylight-saving days.** Trading periods are numbered from midnight. On 6 April (clocks back) there are 50; on 28 September (clocks forward) there are 46. Each period's real start time is worked out from elapsed time since midnight, so every period keeps its price and its correct hour. The first version dropped periods 49–50 instead, which also shifted every hour after 2 am on those days.
+* **Generation units.** The generation files give kWh per trading period for each power station; average MW is kWh ÷ 1000 × 2. Fuel codes are written inconsistently (`Hydro`/`HYD`, `Geo`/`GEO`, `Solar`/`SOL`), so they are merged, and an unknown code stops the pipeline rather than being dropped silently.
+* **Fuel shares are energy-weighted:** a fuel's output divided by total output over the month.
 
-Built a working model and dashboard using the same filtered dataset, cross-validated against the SQL and Python results.
+These changes moved the averages slightly from the first version (145.64 / 153.38 on 364 days). Maximum and minimum prices are unchanged.
 
-**Summary statistics (Excel formulas — AVERAGEIF, MAXIFS, MINIFS, COUNTIF):**
+---
 
-|Node|Avg Price|Max Price|Min Price|Count|
-|-|-|-|-|-|
-|BEN2201|145.64|1,841.25|0.01|17,472|
-|OTA2201|153.38|2,430.84|0.01|17,472|
+## SQL
 
-These figures match the SQL and Python results exactly being a useful cross-check confirming the analysis is consistent across all three tools.
+`src/database.py` builds `data/energy_market.db` (tables `prices`, `generation`, `spike_events`, with keys and range checks) and holds the queries:
 
-**Scenario / sensitivity table:** Modelled how average price might shift under simplified demand-change scenarios (+-10%), using absolute cell referencing to scale both nodes' base prices:
+* average, maximum and minimum price by node
+* top 10 highest-priced trading periods
+* average Auckland–Benmore gap by month, and how often Auckland paid more
+* monthly price against the share of gas and coal generation
 
-|Scenario|Demand Change|BEN2201|OTA2201|
-|-|-|-|-|
-|Low demand|-10%|131.08|138.04|
-|Base case|0%|145.64|153.38|
-|High demand|+10%|160.20|168.72|
+A test checks that the SQL results match the pandas results.
 
-*(Note: this assumes a simplified linear relationship between demand and price for scenario purposes — real price response is non-linear, especially near supply constraints.)*
+---
 
-**Dashboard visuals:**
+## Spike analysis
 
-* Line chart: average price by hour of day, BEN2201 vs OTA2201
-* Bar chart: top price spike events by node and month
+A spike is a trading period at or above **$500/MWh**. Consecutive spike periods at a node are grouped into one event.
 
-\---
+| Threshold | Benmore periods | Otahuhu periods |
+|-|-:|-:|
+| $300 | 2,237 | 2,364 |
+| $500 | 6 | 37 |
+| $1,000 | 1 | 7 |
 
-## Key Takeaways
+Prices above $300 were common in the dry autumn months, so $500 is used to isolate genuine spikes.
 
-1. **Regional divergence is real and measurable** — Otahuhu (Auckland) consistently prices higher and spikes harder than Benmore (South Island hydro), both on average and during extreme events.
-2. **Time-of-day and season explain general trends but not spikes** — a baseline model built on these features alone leaves \~$77/MWh average error, with spikes as the main blind spot.
-3. **Spikes cluster around specific events**, not randomly — the Feb 24 three-period run and the Jul 21 dual-node event suggest identifiable market conditions (shortfalls, constraints) rather than noise.
-4. **Cross-tool consistency** — SQL, Python, and Excel independently produced matching summary statistics, validating the pipeline end-to-end.
+**Largest events**
 
-## Tools Used
+| Start (NZ time) | Node | Length | Peak $/MWh | Other node at the peak |
+|-|-|-|-:|-:|
+| 21 Jul 2025 07:30 | Otahuhu | 1 h | 2,430.84 | 1,841.25 |
+| 24 Feb 2025 11:00 | Otahuhu | 3.5 h | 2,371.62 | 250.00 |
+| 6 Oct 2025 07:30 | Otahuhu | 1 h | 1,192.53 | 974.54 |
+| 25 Jul 2025 07:30 | Otahuhu | 0.5 h | 1,031.22 | 858.20 |
+| 11 Jul 2025 13:00 | Otahuhu | 0.5 h | 1,001.00 | 25.30 |
 
-* **SQL** (SQLite via Python) — database design, querying
-* **Python** (pandas, scikit-learn) — data cleaning, time-series feature engineering, baseline forecasting
-* **Excel** — formula-based modelling (AVERAGEIF, MAXIFS, MINIFS, absolute referencing), scenario/sensitivity analysis, PivotTables and PivotCharts
+The full list of 21 events, with wind and thermal output at each peak, is in `data/outputs/spike_events.csv` and `event_conditions.csv`.
 
-## Files in this repo
+---
 
-* `data/filtered\_BEN\_OTA\_2025.csv` — cleaned, filtered dataset (2 nodes, full 2025)
-* `data/hourly\_avg.csv` — hourly average price by node
-* `data/top\_spikes.csv` — top 10 price spike events
-* `data/model\_predictions.csv` — baseline model predictions vs actuals
-* `energy\_market.db` — SQLite database
-* `analysis.py` — Python analysis and forecasting script
-* `build\_database.py` — SQL database build and query script
-* `NZ\_Energy\_Market\_Model.xlsx` — Excel model and dashboard
+## Battery and load shifting
 
+**Battery:** 1 MW / 2 MWh, 85% round-trip efficiency, one full cycle a day.
+
+* *Fixed schedule:* charge 02:00–04:00, sell 17:00–19:00, every day. This needs no forecasting, so it runs even on days when it loses money.
+* *Upper limit:* the best possible charge and sell times each day with every price known in advance, solved exactly by dynamic programming. Nobody can achieve it; it shows how much a better schedule could add.
+
+| Node | Fixed schedule | Upper limit | Share captured |
+|-|-:|-:|-:|
+| Benmore | $4,758 | $59,462 | 8% |
+| Otahuhu | $28,322 | $80,282 | 35% |
+
+**Load shifting:** a business on spot prices moving 1 MWh of daily use from 17:00–19:00 to 02:00–04:00 would have saved $24,096 at Otahuhu (the move paid off on 317 days) and $11,130 at Benmore (272 days).
+
+---
+
+## Forecast check
+
+The first version fitted a linear regression on hour, month and node, and scored it on a random 20% of trading periods: MAE about $76/MWh. With a time series, a random split lets the model train on periods either side of each test period, so the score is optimistic. Here the same model is scored on November–December after training on January–October, next to two simple rules:
+
+| Approach | Tested on | Average error ($/MWh) |
+|-|-|-:|
+| Same time yesterday | Nov–Dec | **24.28** |
+| Same time, average of last 7 days | Nov–Dec | 29.74 |
+| Regression on hour, month, node | Nov–Dec (trained Jan–Oct) | 50.02 |
+| Regression on hour, month, node (original) | random 20% | 76.01 |
+
+The regression can't see the conditions that actually move prices (lake levels, wind, outages), so yesterday's price is a better guide. A useful forecast would need those inputs. That is beyond the scope of this project, which reports the comparison honestly instead of adding a bigger model.
+
+(The first version reported $76.75 and a log-price variant at $98.74, both on random splits. The small change to $76.01 comes from the added day and the daylight-saving fix.)
+
+---
+
+## Excel model
+
+[`excel/NZ_Energy_Market_Model.xlsx`](excel/NZ_Energy_Market_Model.xlsx) is the first version's workbook: summary statistics with AVERAGEIF, MAXIFS and MINIFS, PivotTables, PivotCharts and a dashboard sheet. It was built on the original 364-day dataset, so its averages are 145.64 / 153.38. They matched the original SQL and Python results exactly.
+
+Its ±10% "demand" scenario scales the average price by 0.9 or 1.1. Treat it as a formula exercise, not a forecast: the spike analysis shows price responds to supply conditions far more than one-for-one with demand.
+
+---
+
+## Tests and CI
+
+53 pytest tests run on small generated files, so CI needs no downloads. They cover:
+
+* both daylight-saving days
+* duplicate and conflicting price rows
+* fuel-code merging and unit conversion
+* spike grouping, including across the repeated hour
+* same-hour comparisons
+* the battery optimiser against hand calculations
+* date-matched forecast baselines
+* the full pipeline and database
+* the weekly job: incremental updates, every quality check failing on bad data, and a site outage saving nothing
+
+GitHub Actions runs them on Python 3.12 and 3.13 on every push, and again before each weekly update.
+
+---
+
+## Repository layout
+
+```
+src/                  Python package (download, prepare, analysis, drivers, battery, model, database, pipeline)
+tests/                pytest suite
+data/processed/       cleaned prices and generation by fuel (committed)
+data/outputs/         result tables, also the Power BI data source (committed)
+data/live/            2026 prices kept up to date by the weekly job
+data/raw/             downloaded source files (not committed)
+reports/              weekly report, chart and update log (refreshed by the weekly job)
+powerbi/              Power BI Project: semantic model and report
+excel/                Excel model from the first version
+docs/screenshots/     dashboard screenshots
+```
+
+Data source: Electricity Authority, Electricity Market Information. This is an independent portfolio project and is not affiliated with the Electricity Authority or any other organisation.

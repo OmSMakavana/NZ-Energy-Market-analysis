@@ -1,0 +1,202 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.12.0/schema.json",
+  "name": "battery_03_tableEx",
+  "position": {
+    "x": 24,
+    "y": 446,
+    "z": 3000,
+    "width": 760,
+    "height": 258,
+    "tabOrder": 3000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "drillFilterOtherVisuals": true,
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Nodes"
+                    }
+                  },
+                  "Property": "name"
+                }
+              },
+              "queryRef": "Nodes.name",
+              "nativeQueryRef": "name",
+              "displayName": "Node"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Battery Monthly"
+                    }
+                  },
+                  "Property": "Battery Margin (fixed schedule)"
+                }
+              },
+              "queryRef": "Battery Monthly.Battery Margin (fixed schedule)",
+              "nativeQueryRef": "Battery Margin (fixed schedule)",
+              "displayName": "Fixed schedule ($/yr)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Battery Monthly"
+                    }
+                  },
+                  "Property": "Battery Margin (perfect foresight)"
+                }
+              },
+              "queryRef": "Battery Monthly.Battery Margin (perfect foresight)",
+              "nativeQueryRef": "Battery Margin (perfect foresight)",
+              "displayName": "Upper limit ($/yr)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Battery Monthly"
+                    }
+                  },
+                  "Property": "Share of Best Possible"
+                }
+              },
+              "queryRef": "Battery Monthly.Share of Best Possible",
+              "nativeQueryRef": "Share of Best Possible",
+              "displayName": "Share of limit"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Load Shift"
+                    }
+                  },
+                  "Property": "Load Shift Saving"
+                }
+              },
+              "queryRef": "Load Shift.Load Shift Saving",
+              "nativeQueryRef": "Load Shift Saving",
+              "displayName": "Load shift ($/yr)"
+            }
+          ]
+        }
+      }
+    },
+    "objects": {
+      "grid": [
+        {
+          "properties": {
+            "rowPadding": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "total": [
+        {
+          "properties": {
+            "totals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "values": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "columnHeaders": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "11D"
+                }
+              }
+            },
+            "wordWrap": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Annual value by node, 2025'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'A smarter schedule could capture more of the upper limit'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

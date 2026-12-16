@@ -1,0 +1,24 @@
+model Model
+	culture: en-NZ
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-NZ
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation PBI_QueryOrder = ["DataFolder", "Prices", "Generation", "Generation by Fuel", "Date", "Nodes", "Spike Events", "Battery Monthly", "Load Shift", "Model Check", "Spike Conditions"]
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+ref table Prices
+ref table Generation
+ref table 'Generation by Fuel'
+ref table Date
+ref table Nodes
+ref table 'Spike Events'
+ref table 'Battery Monthly'
+ref table 'Load Shift'
+ref table 'Model Check'
+ref table 'Spike Conditions'
+
+ref expression DataFolder

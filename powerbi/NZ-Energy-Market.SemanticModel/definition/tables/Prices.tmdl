@@ -1,0 +1,101 @@
+table Prices
+	lineageTag: e9af6f19-7b9c-6366-dc2d-85bf43625019
+
+	measure 'Average Price' = AVERAGE(Prices[price])
+		formatString: \$#,0.00
+		displayFolder: Price
+		lineageTag: 3ee4c619-f375-1a2c-9a6a-3ca1440ab1c5
+
+	measure 'Median Price' = MEDIAN(Prices[price])
+		formatString: \$#,0.00
+		displayFolder: Price
+		lineageTag: d91c524c-9718-0d3d-c268-d95068e07c33
+
+	measure 'Highest Price' = MAX(Prices[price])
+		formatString: \$#,0.00
+		displayFolder: Price
+		lineageTag: 3aaa2405-74d3-e097-edeb-5c5e44ab1ab7
+
+	measure 'Benmore Avg Price' = CALCULATE([Average Price], Prices[node] = "BEN2201")
+		formatString: \$#,0.00
+		displayFolder: Price
+		lineageTag: de4967af-f19a-17cc-185d-ff8a542cde92
+
+	measure 'Otahuhu Avg Price' = CALCULATE([Average Price], Prices[node] = "OTA2201")
+		formatString: \$#,0.00
+		displayFolder: Price
+		lineageTag: 948be64b-813c-32b4-3aa6-17a7b9b2417d
+
+	measure 'Auckland Premium' = [Otahuhu Avg Price] - [Benmore Avg Price]
+		formatString: \$#,0.00
+		displayFolder: Price
+		lineageTag: aeea5e2f-fe98-5283-a07d-05afc3a0c1a6
+
+	measure 'Spike Threshold' = 500
+		formatString: \$#,0
+		displayFolder: Spikes
+		lineageTag: 30cc5798-e74c-5134-c12d-1465fd2d3d16
+
+	measure 'Spike Periods' = VAR threshold = [Spike Threshold] RETURN CALCULATE(COUNTROWS(Prices), KEEPFILTERS(Prices[price] >= threshold))
+		formatString: #,0
+		displayFolder: Spikes
+		lineageTag: 0466d001-d32c-efa1-f412-12a21b432969
+
+	measure 'Trading Periods' = COUNTROWS(Prices)
+		formatString: #,0
+		displayFolder: Price
+		lineageTag: 5c19acf2-df7e-ee30-0310-a62f58a4e0e7
+
+	column node
+		dataType: string
+		lineageTag: 2e7f37c5-2afd-ebe1-be66-b56a4d58db87
+		summarizeBy: none
+		sourceColumn: node
+
+	column trading_date
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		lineageTag: 6f7cf900-01b2-3d92-1ddb-3c3c87985644
+		summarizeBy: none
+		sourceColumn: trading_date
+
+	column trading_period
+		dataType: int64
+		formatString: 0
+		lineageTag: d78a4835-0873-17c7-3ee8-f2fcfa994cb9
+		summarizeBy: none
+		sourceColumn: trading_period
+
+	column period_start_nz
+		dataType: dateTime
+		formatString: dd mmm yyyy hh:nn
+		lineageTag: ae0cf1af-3aef-aedd-4506-916288d47688
+		summarizeBy: none
+		sourceColumn: period_start_nz
+
+	column hour
+		dataType: int64
+		formatString: 0
+		lineageTag: b3c0cd16-1128-0461-bcf3-d7c05f145372
+		summarizeBy: none
+		sourceColumn: hour
+
+	column price
+		dataType: double
+		formatString: \$#,0.00
+		lineageTag: 49332bea-3d49-d4df-4311-4979074c99de
+		summarizeBy: average
+		sourceColumn: price
+
+	partition Prices = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "processed\prices_ben_ota_2025.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"node", type text}, {"trading_date", type date}, {"trading_period", Int64.Type}, {"hour", Int64.Type}, {"price", type number}}, "en-US"),
+				    LocalTime = Table.TransformColumns(Typed, {{"period_start_nz", each DateTimeZone.RemoveZone(DateTimeZone.FromText(_)), type datetime}}),
+				    Result = Table.SelectColumns(LocalTime, {"node", "trading_date", "trading_period", "period_start_nz", "hour", "price"})
+				in
+				    Result
+

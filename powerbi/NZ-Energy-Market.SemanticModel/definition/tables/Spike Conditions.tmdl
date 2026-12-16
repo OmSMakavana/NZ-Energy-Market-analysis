@@ -1,0 +1,47 @@
+table 'Spike Conditions'
+	lineageTag: 4ee5b016-2652-b8fc-e192-bda429396442
+
+	measure 'MW vs Normal' = SUM('Spike Conditions'[difference])
+		formatString: +#,0;-#,0;0
+		lineageTag: f46bda87-d00f-84cb-de0a-9a4e2df9fa61
+
+	column source
+		dataType: string
+		lineageTag: a7c89f56-9603-1799-9719-8dde05b89b1b
+		summarizeBy: none
+		sourceColumn: source
+
+	column spike_avg
+		dataType: double
+		formatString: #,0
+		lineageTag: 8432ca30-7b72-7c3d-3a0b-3395ffdfeb00
+		summarizeBy: none
+		sourceColumn: spike_avg
+
+	column same_hour_normal
+		dataType: double
+		formatString: #,0
+		lineageTag: f509e336-a474-7055-fad2-55c83184eee0
+		summarizeBy: none
+		sourceColumn: same_hour_normal
+
+	column difference
+		dataType: double
+		formatString: +#,0;-#,0;0
+		lineageTag: f773368b-6f78-78a3-390c-2e89c73e9dc8
+		summarizeBy: sum
+		sourceColumn: difference
+
+	partition 'Spike Conditions' = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "outputs\spike_conditions.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"measure", type text}, {"spike_avg", type number}, {"same_hour_normal", type number}, {"difference", type number}}, "en-US"),
+				    MwOnly = Table.SelectRows(Typed, each Text.EndsWith([measure], "_mw")),
+				    Named = Table.AddColumn(MwOnly, "source", each Record.Field([wind_mw = "Wind", thermal_mw = "Gas, coal & diesel", hydro_mw = "Hydro", geothermal_mw = "Geothermal", total_mw = "All generation"], [measure]), type text),
+				    Result = Table.SelectColumns(Named, {"source", "spike_avg", "same_hour_normal", "difference"})
+				in
+				    Result
+

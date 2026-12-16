@@ -1,0 +1,51 @@
+table 'Generation by Fuel'
+	lineageTag: 251df522-11b5-1dc6-290b-121a5db3af67
+
+	measure 'Generation GWh' = SUM('Generation by Fuel'[gwh])
+		formatString: #,0
+		displayFolder: Generation mix
+		lineageTag: 60e6c533-660b-ac02-c0d0-ca4ac208f41c
+
+	column trading_date
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		lineageTag: ab736293-1d71-2359-12ca-0a77affed739
+		summarizeBy: none
+		sourceColumn: trading_date
+
+	column fuel
+		dataType: string
+		lineageTag: 1709efc5-8e33-8ad4-7ff2-258dd585d58c
+		summarizeBy: none
+		sourceColumn: fuel
+		sortByColumn: fuel_order
+
+	column fuel_order
+		dataType: int64
+		formatString: 0
+		lineageTag: 07c36a95-d712-6435-8d0d-7148d3f05cfe
+		summarizeBy: none
+		sourceColumn: fuel_order
+		isHidden
+
+	column gwh
+		dataType: double
+		formatString: #,0.0
+		lineageTag: a6236847-033f-a493-0bda-24b9b39a7198
+		summarizeBy: sum
+		sourceColumn: gwh
+
+	partition 'Generation by Fuel' = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "processed\generation_by_fuel_2025.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"trading_date", type date}, {"hydro_mw", type number}, {"geothermal_mw", type number}, {"wind_mw", type number}, {"gas_mw", type number}, {"coal_mw", type number}, {"diesel_mw", type number}, {"solar_mw", type number}, {"wood_mw", type number}, {"battery_mw", type number}}, "en-US"),
+				    Long = Table.UnpivotOtherColumns(Table.SelectColumns(Typed, {"trading_date", "hydro_mw", "geothermal_mw", "wind_mw", "gas_mw", "coal_mw", "diesel_mw", "solar_mw", "wood_mw", "battery_mw"}), {"trading_date"}, "source", "mw"),
+				    Named = Table.AddColumn(Long, "fuel", each Record.Field([hydro_mw = "Hydro", geothermal_mw = "Geothermal", wind_mw = "Wind", gas_mw = "Gas", coal_mw = "Coal", diesel_mw = "Other", solar_mw = "Other", wood_mw = "Other", battery_mw = "Other"], [source]), type text),
+				    Daily = Table.Group(Named, {"trading_date", "fuel"}, {{"gwh", each List.Sum([mw]) * 0.5 / 1000, type number}}),
+				    Result = Table.AddColumn(Daily, "fuel_order", each Record.Field([Hydro = 1, Geothermal = 2, Wind = 3, Gas = 4, Coal = 5, Other = 6], [fuel]), Int64.Type)
+				in
+				    Result
+

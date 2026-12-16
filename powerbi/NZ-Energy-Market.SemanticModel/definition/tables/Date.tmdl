@@ -1,0 +1,69 @@
+table Date
+	dataCategory: Time
+	lineageTag: 2172a32c-a257-5da3-cada-8c31988390d8
+
+	column Date
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		lineageTag: c492be0d-7f28-045d-4ef8-52c483421087
+		summarizeBy: none
+		sourceColumn: Date
+		isKey
+
+	column 'Month Number'
+		dataType: int64
+		formatString: 0
+		lineageTag: 0887ff35-ad6c-ba4a-764c-d1be2f44b041
+		summarizeBy: none
+		sourceColumn: Month Number
+		isHidden
+
+	column Month
+		dataType: string
+		lineageTag: c327eeff-0a5b-da73-822f-72432184f2e2
+		summarizeBy: none
+		sourceColumn: Month
+		sortByColumn: 'Month Number'
+
+	column Season
+		dataType: string
+		lineageTag: 0e91083f-af27-9ca4-ab26-9dd3482548c2
+		summarizeBy: none
+		sourceColumn: Season
+
+	column 'Weekday Number'
+		dataType: int64
+		formatString: 0
+		lineageTag: 43db0314-88b6-58d9-ef25-170a837eca88
+		summarizeBy: none
+		sourceColumn: Weekday Number
+		isHidden
+
+	column Weekday
+		dataType: string
+		lineageTag: fdaa4e80-6ba0-71ba-6b37-a3a51068975d
+		summarizeBy: none
+		sourceColumn: Weekday
+		sortByColumn: 'Weekday Number'
+
+	column 'Day Type'
+		dataType: string
+		lineageTag: 82dcdc01-b264-4b93-9018-d99987ac3e40
+		summarizeBy: none
+		sourceColumn: Day Type
+
+	partition Date = m
+		mode: import
+		source =
+				let
+				    Dates = List.Dates(#date(2025, 1, 1), 365, #duration(1, 0, 0, 0)),
+				    Base = Table.FromList(Dates, Splitter.SplitByNothing(), type table [Date = date]),
+				    MonthNo = Table.AddColumn(Base, "Month Number", each Date.Month([Date]), Int64.Type),
+				    Month = Table.AddColumn(MonthNo, "Month", each Date.ToText([Date], [Format = "MMM", Culture = "en-US"]), type text),
+				    Season = Table.AddColumn(Month, "Season", each if List.Contains({12, 1, 2}, [Month Number]) then "Summer" else if [Month Number] <= 5 then "Autumn" else if [Month Number] <= 8 then "Winter" else "Spring", type text),
+				    DayNo = Table.AddColumn(Season, "Weekday Number", each Date.DayOfWeek([Date], Day.Monday) + 1, Int64.Type),
+				    DayName = Table.AddColumn(DayNo, "Weekday", each Date.ToText([Date], [Format = "ddd", Culture = "en-US"]), type text),
+				    Result = Table.AddColumn(DayName, "Day Type", each if [Weekday Number] >= 6 then "Weekend" else "Weekday", type text)
+				in
+				    Result
+

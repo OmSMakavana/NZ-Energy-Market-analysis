@@ -1,0 +1,64 @@
+table 'Battery Monthly'
+	lineageTag: ec322c12-3a87-4ca8-7a89-34eeb7f44201
+
+	measure 'Battery Margin (fixed schedule)' = SUM('Battery Monthly'[simple_schedule_margin])
+		formatString: \$#,0
+		displayFolder: Battery
+		lineageTag: 1814eb58-a1ed-81d9-3435-8606b53f9fe1
+
+	measure 'Battery Margin (perfect foresight)' = SUM('Battery Monthly'[perfect_foresight_margin])
+		formatString: \$#,0
+		displayFolder: Battery
+		lineageTag: fa661ce8-19c3-86c6-3bcc-ba28ec035a2f
+
+	measure 'Share of Best Possible' = DIVIDE([Battery Margin (fixed schedule)], [Battery Margin (perfect foresight)])
+		formatString: 0%
+		displayFolder: Battery
+		lineageTag: 5642194d-6a7e-dbb7-e568-f863d5884ed8
+
+	column node
+		dataType: string
+		lineageTag: df295391-eb69-c563-ce7a-7f056090a3b5
+		summarizeBy: none
+		sourceColumn: node
+
+	column month
+		dataType: int64
+		formatString: 0
+		lineageTag: fa84d45a-322d-8423-2c81-6c0aedbeb94b
+		summarizeBy: none
+		sourceColumn: month
+		isHidden
+
+	column month_start
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		lineageTag: c2abe4f6-c8ea-108b-e814-461ed01b4281
+		summarizeBy: none
+		sourceColumn: month_start
+
+	column simple_schedule_margin
+		dataType: double
+		formatString: \$#,0
+		lineageTag: 08b2c506-84fd-028b-6e74-a4130cb4b66f
+		summarizeBy: sum
+		sourceColumn: simple_schedule_margin
+
+	column perfect_foresight_margin
+		dataType: double
+		formatString: \$#,0
+		lineageTag: c63f37d3-b397-9095-4aa4-503e198f556e
+		summarizeBy: sum
+		sourceColumn: perfect_foresight_margin
+
+	partition 'Battery Monthly' = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "outputs\battery_monthly.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"node", type text}, {"month", Int64.Type}, {"simple_schedule_margin", type number}, {"perfect_foresight_margin", type number}}, "en-US"),
+				    Result = Table.AddColumn(Typed, "month_start", each #date(2025, [month], 1), type date)
+				in
+				    Result
+

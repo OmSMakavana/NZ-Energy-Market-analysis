@@ -1,0 +1,44 @@
+table 'Load Shift'
+	lineageTag: c30140f5-69c6-8b42-f6d9-0e4df3be86b7
+
+	measure 'Load Shift Saving' = SUM('Load Shift'[annual_saving])
+		formatString: \$#,0
+		lineageTag: cc6799f1-bf86-6717-6fe4-a12dcb569e7a
+
+	column node
+		dataType: string
+		lineageTag: 37b79caf-4a6f-642e-38ca-9f187ec41996
+		summarizeBy: none
+		sourceColumn: node
+
+	column annual_saving
+		dataType: double
+		formatString: \$#,0
+		lineageTag: 51d2ac5a-829c-a8c7-6cc4-4d68c8b9f401
+		summarizeBy: sum
+		sourceColumn: annual_saving
+
+	column days_shift_paid_off
+		dataType: int64
+		formatString: 0
+		lineageTag: 90e7e3f9-420d-3230-7c61-a42117cd7879
+		summarizeBy: sum
+		sourceColumn: days_shift_paid_off
+
+	column avg_daily_saving
+		dataType: double
+		formatString: \$#,0.00
+		lineageTag: 6e04a1f0-4300-469d-1512-d38c79979b97
+		summarizeBy: none
+		sourceColumn: avg_daily_saving
+
+	partition 'Load Shift' = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "outputs\load_shift_savings.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"node", type text}, {"annual_saving", type number}, {"days_shift_paid_off", Int64.Type}, {"avg_daily_saving", type number}}, "en-US")
+				in
+				    Typed
+

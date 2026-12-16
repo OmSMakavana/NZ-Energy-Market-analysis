@@ -1,0 +1,197 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.12.0/schema.json",
+  "name": "drivers_05_tableEx",
+  "position": {
+    "x": 682,
+    "y": 332,
+    "z": 5000,
+    "width": 582,
+    "height": 372,
+    "tabOrder": 5000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "drillFilterOtherVisuals": true,
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Spike Events"
+                    }
+                  },
+                  "Property": "start_nz"
+                }
+              },
+              "queryRef": "Spike Events.start_nz",
+              "nativeQueryRef": "start_nz",
+              "displayName": "Start (NZ time)"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Nodes"
+                    }
+                  },
+                  "Property": "name"
+                }
+              },
+              "queryRef": "Nodes.name",
+              "nativeQueryRef": "name",
+              "displayName": "Node"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Spike Events"
+                    }
+                  },
+                  "Property": "hours"
+                }
+              },
+              "queryRef": "Spike Events.hours",
+              "nativeQueryRef": "hours",
+              "displayName": "Hours"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Spike Events"
+                    }
+                  },
+                  "Property": "peak_price"
+                }
+              },
+              "queryRef": "Spike Events.peak_price",
+              "nativeQueryRef": "peak_price",
+              "displayName": "Peak $/MWh"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Spike Events"
+                    }
+                  },
+                  "Property": "other_node_price"
+                }
+              },
+              "queryRef": "Spike Events.other_node_price",
+              "nativeQueryRef": "other_node_price",
+              "displayName": "Other node"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Spike Events"
+                    }
+                  },
+                  "Property": "wind_mw"
+                }
+              },
+              "queryRef": "Spike Events.wind_mw",
+              "nativeQueryRef": "wind_mw",
+              "displayName": "Wind MW"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Spike Events"
+                    }
+                  },
+                  "Property": "likely_local_constraint"
+                }
+              },
+              "queryRef": "Spike Events.likely_local_constraint",
+              "nativeQueryRef": "likely_local_constraint",
+              "displayName": "Local?"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "Spike Events"
+                  }
+                },
+                "Property": "peak_price"
+              }
+            },
+            "direction": "Descending"
+          }
+        ],
+        "isDefaultSort": true
+      }
+    },
+    "objects": {
+      "grid": [
+        {
+          "properties": {
+            "rowPadding": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "total": [
+        {
+          "properties": {
+            "totals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'All 21 spike events, highest first'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

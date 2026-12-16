@@ -1,0 +1,37 @@
+table 'Model Check'
+	lineageTag: 6f3a8802-2b2b-6f46-80ef-7dc69c058058
+
+	measure 'Average Error' = SUM('Model Check'[mae])
+		formatString: #,0.0
+		lineageTag: 725537b0-5431-56ec-6175-fda81d62ab8e
+
+	column approach
+		dataType: string
+		lineageTag: 53c1e4a1-f8af-7e48-b75c-d3cdd51047fc
+		summarizeBy: none
+		sourceColumn: approach
+		sortByColumn: mae
+
+	column evaluation
+		dataType: string
+		lineageTag: 1074a572-6295-ff37-7a72-4a0476451688
+		summarizeBy: none
+		sourceColumn: evaluation
+
+	column mae
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 51bcad8d-0e68-b11b-99dc-571316d84794
+		summarizeBy: none
+		sourceColumn: mae
+
+	partition 'Model Check' = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "outputs\model_evaluation.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"approach", type text}, {"evaluation", type text}, {"mae", type number}}, "en-US")
+				in
+				    Typed
+

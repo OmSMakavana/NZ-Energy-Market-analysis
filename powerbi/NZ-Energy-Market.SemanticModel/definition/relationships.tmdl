@@ -1,0 +1,35 @@
+relationship 7d103173-d4a0-806d-3e81-140466153b6e
+	fromColumn: Prices.node
+	toColumn: Nodes.node
+
+relationship 79d48ed9-6017-676a-d783-ddc1747d1919
+	fromColumn: Prices.trading_date
+	toColumn: Date.Date
+
+relationship 14f89658-5768-5d3c-46b4-a637e8daf2b7
+	fromColumn: Generation.trading_date
+	toColumn: Date.Date
+
+relationship f8bfe933-95df-fceb-c764-24d945030d00
+	fromColumn: 'Generation by Fuel'.trading_date
+	toColumn: Date.Date
+
+relationship c3ff8dec-4e38-e33c-a632-943c64aa49ce
+	fromColumn: 'Spike Events'.node
+	toColumn: Nodes.node
+
+relationship e3ae2cb6-68b2-b278-46a3-829b27634545
+	fromColumn: 'Spike Events'.trading_date
+	toColumn: Date.Date
+
+relationship af7dd163-538b-064c-7253-ce27af325d97
+	fromColumn: 'Battery Monthly'.node
+	toColumn: Nodes.node
+
+relationship e3822e9d-e29d-8161-b9fb-24ddb5cc2123
+	fromColumn: 'Battery Monthly'.month_start
+	toColumn: Date.Date
+
+relationship 0d445fd9-8088-de43-32d1-e2b4f988063b
+	fromColumn: 'Load Shift'.node
+	toColumn: Nodes.node

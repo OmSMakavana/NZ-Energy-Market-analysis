@@ -1,0 +1,99 @@
+table 'Spike Events'
+	lineageTag: 2960c996-e452-8325-8ff3-ca4f043137b7
+
+	measure 'Spike Events' = COUNTROWS('Spike Events')
+		formatString: #,0
+		lineageTag: f39b7706-c1ee-612c-20f3-a706187f1497
+
+	measure 'Hours in Spike Events' = SUM('Spike Events'[hours])
+		formatString: #,0.0
+		lineageTag: 5bcfea39-81c1-5b21-ae6c-cbf9c15b0b05
+
+	column event_id
+		dataType: int64
+		formatString: 0
+		lineageTag: fcd6471b-80c8-b31a-c075-dc4b3f3ab9dc
+		summarizeBy: none
+		sourceColumn: event_id
+
+	column node
+		dataType: string
+		lineageTag: 80ecfdbe-3fb5-5c5c-3f75-9439b51c9c97
+		summarizeBy: none
+		sourceColumn: node
+
+	column trading_date
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		lineageTag: c461cd78-4fbc-9eb6-7eb8-fb3621fcda91
+		summarizeBy: none
+		sourceColumn: trading_date
+
+	column start_nz
+		dataType: dateTime
+		formatString: dd mmm yyyy hh:nn
+		lineageTag: c13e63c7-c42b-cb72-fd49-a4628f158671
+		summarizeBy: none
+		sourceColumn: start_nz
+
+	column hours
+		dataType: double
+		formatString: 0.0
+		lineageTag: 47541358-dd02-9aff-c400-b654344ee998
+		summarizeBy: sum
+		sourceColumn: hours
+
+	column peak_price
+		dataType: double
+		formatString: \$#,0.00
+		lineageTag: d8637620-a7bf-517e-4634-410a676e3cfb
+		summarizeBy: max
+		sourceColumn: peak_price
+
+	column avg_price
+		dataType: double
+		formatString: \$#,0.00
+		lineageTag: 56ef05a2-8ec0-d37c-44dc-aa63ca01a09a
+		summarizeBy: average
+		sourceColumn: avg_price
+
+	column other_node_price
+		dataType: double
+		formatString: \$#,0.00
+		lineageTag: d06d554a-c060-16bd-bff6-d11168df9248
+		summarizeBy: none
+		sourceColumn: other_node_price
+
+	column wind_mw
+		dataType: double
+		formatString: #,0
+		lineageTag: cfd4d5d0-cced-8057-0074-64f542b2188e
+		summarizeBy: none
+		sourceColumn: wind_mw
+
+	column thermal_mw
+		dataType: double
+		formatString: #,0
+		lineageTag: 5c579064-43ec-0aa5-2962-cadf235e3aba
+		summarizeBy: none
+		sourceColumn: thermal_mw
+
+	column likely_local_constraint
+		dataType: boolean
+		lineageTag: cd6a89e6-aaf2-0765-8d2b-1ef0f953cffe
+		summarizeBy: none
+		sourceColumn: likely_local_constraint
+
+	partition 'Spike Events' = m
+		mode: import
+		source =
+				let
+				    Read = (file as text) => Table.PromoteHeaders(Csv.Document(File.Contents(DataFolder & file), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]), [PromoteAllScalars = true]),
+				    Events = Table.SelectColumns(Read("outputs\spike_events.csv"), {"event_id", "node", "trading_date", "start_nz", "hours", "peak_price", "avg_price"}),
+				    Conditions = Table.SelectColumns(Read("outputs\event_conditions.csv"), {"event_id", "other_node_price", "wind_mw", "thermal_mw", "likely_local_constraint"}),
+				    Joined = Table.Join(Events, "event_id", Table.RenameColumns(Conditions, {{"event_id", "cond_event_id"}}), "cond_event_id"),
+				    Typed = Table.TransformColumnTypes(Table.RemoveColumns(Joined, {"cond_event_id"}), {{"event_id", Int64.Type}, {"node", type text}, {"trading_date", type date}, {"hours", type number}, {"peak_price", type number}, {"avg_price", type number}, {"other_node_price", type number}, {"wind_mw", type number}, {"thermal_mw", type number}, {"likely_local_constraint", type logical}}, "en-US"),
+				    Result = Table.TransformColumns(Typed, {{"start_nz", each DateTimeZone.RemoveZone(DateTimeZone.FromText(_)), type datetime}})
+				in
+				    Result
+

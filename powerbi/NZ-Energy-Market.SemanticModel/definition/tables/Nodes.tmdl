@@ -1,0 +1,51 @@
+table Nodes
+	lineageTag: 7d051f45-2839-34d5-9b35-529cd3ec8391
+
+	column node
+		dataType: string
+		lineageTag: c4fde682-65d9-149b-ce87-ee1c4fd170f5
+		summarizeBy: none
+		sourceColumn: node
+
+	column name
+		dataType: string
+		lineageTag: 5f69b657-6355-a67f-f2a6-a1ae029130c6
+		summarizeBy: none
+		sourceColumn: name
+
+	column description
+		dataType: string
+		lineageTag: c58cbc3b-658b-fe1e-924d-9a767098dd6f
+		summarizeBy: none
+		sourceColumn: description
+
+	column island
+		dataType: string
+		lineageTag: 018e41d8-654b-6c25-4abb-a0bca1f0cf2d
+		summarizeBy: none
+		sourceColumn: island
+
+	column latitude
+		dataType: double
+		lineageTag: b7ac62f5-2b50-9940-5a1a-71b6b1026984
+		summarizeBy: none
+		sourceColumn: latitude
+		dataCategory: Latitude
+
+	column longitude
+		dataType: double
+		lineageTag: bcad448b-54e8-ca41-1d49-50cac237d572
+		summarizeBy: none
+		sourceColumn: longitude
+		dataCategory: Longitude
+
+	partition Nodes = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "outputs\nodes.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"node", type text}, {"name", type text}, {"description", type text}, {"island", type text}, {"latitude", type number}, {"longitude", type number}}, "en-US")
+				in
+				    Typed
+

@@ -1,0 +1,132 @@
+table Generation
+	lineageTag: 7ea2102b-6e35-253b-8dbf-3644734a0b9b
+
+	measure 'Thermal Share' = DIVIDE(SUM(Generation[thermal_mw]), SUM(Generation[total_mw]))
+		formatString: 0.0%
+		displayFolder: Generation mix
+		lineageTag: 423f9e1c-7dbe-ce0d-418a-9e7d32d76938
+
+	measure 'Hydro Share' = DIVIDE(SUM(Generation[hydro_mw]), SUM(Generation[total_mw]))
+		formatString: 0.0%
+		displayFolder: Generation mix
+		lineageTag: a8b3470d-244a-a1a1-513a-1b90d596fac7
+
+	measure 'Wind Share' = DIVIDE(SUM(Generation[wind_mw]), SUM(Generation[total_mw]))
+		formatString: 0.0%
+		displayFolder: Generation mix
+		lineageTag: eab1e2c4-feab-32fe-429c-53ee6b6e23a2
+
+	measure 'Average Generation MW' = AVERAGE(Generation[total_mw])
+		formatString: #,0
+		displayFolder: Generation mix
+		lineageTag: 2d8e2861-a959-4b4d-9c74-c3f8051a05ee
+
+	column trading_date
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		lineageTag: 7d8d64c6-d5be-9859-9630-4cc514376fd9
+		summarizeBy: none
+		sourceColumn: trading_date
+
+	column trading_period
+		dataType: int64
+		formatString: 0
+		lineageTag: bb5a2a23-1d83-9b82-9b90-399b0eb82491
+		summarizeBy: none
+		sourceColumn: trading_period
+
+	column hour
+		dataType: int64
+		formatString: 0
+		lineageTag: 24ed65a2-c328-3e97-e0a3-bc0536fc29ba
+		summarizeBy: none
+		sourceColumn: hour
+
+	column hydro_mw
+		dataType: double
+		formatString: #,0
+		lineageTag: 2282a82e-e0bb-5b32-c848-74760363d98c
+		summarizeBy: average
+		sourceColumn: hydro_mw
+
+	column geothermal_mw
+		dataType: double
+		formatString: #,0
+		lineageTag: ec5c01b3-1a41-f5a4-8216-ccf03d8c7ada
+		summarizeBy: average
+		sourceColumn: geothermal_mw
+
+	column wind_mw
+		dataType: double
+		formatString: #,0
+		lineageTag: 0ce9dee0-62d7-d8f7-b4e9-59bac60ff69d
+		summarizeBy: average
+		sourceColumn: wind_mw
+
+	column gas_mw
+		dataType: double
+		formatString: #,0
+		lineageTag: c621401d-94b4-b403-fa8d-4d68b2a50481
+		summarizeBy: average
+		sourceColumn: gas_mw
+
+	column coal_mw
+		dataType: double
+		formatString: #,0
+		lineageTag: 9efde28c-653f-c63f-8288-8845e19b7d4e
+		summarizeBy: average
+		sourceColumn: coal_mw
+
+	column diesel_mw
+		dataType: double
+		formatString: #,0
+		lineageTag: 9367dd0d-30d0-cac0-dd90-1a21d08a86a5
+		summarizeBy: average
+		sourceColumn: diesel_mw
+
+	column solar_mw
+		dataType: double
+		formatString: #,0
+		lineageTag: 4c7b3fa8-9208-8ccf-0129-b4cb29854c59
+		summarizeBy: average
+		sourceColumn: solar_mw
+
+	column wood_mw
+		dataType: double
+		formatString: #,0
+		lineageTag: 31b0d4ae-f34b-f5e6-f8a4-6b1dba5a66b1
+		summarizeBy: average
+		sourceColumn: wood_mw
+
+	column battery_mw
+		dataType: double
+		formatString: #,0
+		lineageTag: 54570d8c-2a9a-fb9f-42e7-945700bbc8db
+		summarizeBy: average
+		sourceColumn: battery_mw
+
+	column total_mw
+		dataType: double
+		formatString: #,0
+		lineageTag: 39f4f852-380f-da55-6a6c-61220a274055
+		summarizeBy: average
+		sourceColumn: total_mw
+
+	column thermal_mw
+		dataType: double
+		formatString: #,0
+		lineageTag: 1a5c33e6-ebde-7e2d-1485-4d6030065b5a
+		summarizeBy: average
+		sourceColumn: thermal_mw
+
+	partition Generation = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "processed\generation_by_fuel_2025.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"trading_date", type date}, {"trading_period", Int64.Type}, {"hour", Int64.Type}, {"hydro_mw", type number}, {"geothermal_mw", type number}, {"wind_mw", type number}, {"gas_mw", type number}, {"coal_mw", type number}, {"diesel_mw", type number}, {"solar_mw", type number}, {"wood_mw", type number}, {"battery_mw", type number}, {"total_mw", type number}, {"thermal_mw", type number}}, "en-US"),
+				    Result = Table.SelectColumns(Typed, {"trading_date", "trading_period", "hour", "hydro_mw", "geothermal_mw", "wind_mw", "gas_mw", "coal_mw", "diesel_mw", "solar_mw", "wood_mw", "battery_mw", "total_mw", "thermal_mw"})
+				in
+				    Result
+

@@ -80,7 +80,7 @@ A scheduled GitHub Action ([`weekly-update.yml`](.github/workflows/weekly-update
 4. **Report:** queries the database and rewrites [`reports/weekly_report.md`](reports/weekly_report.md). The report compares the latest week with the week before, the same week of 2025 and the year to date, and includes a chart of the last 8 weeks and the check results. Each run also adds a line to `reports/update_log.csv`.
 5. **Commit:** commits the refreshed data and report back to the repository.
 
-**When something goes wrong,** the job fails and nothing is saved, so the report only ever shows checked data. GitHub emails a notification. This covers a failed check, the data site being unreachable (an outage is never mistaken for "not published yet") and a failing test. Tests run before every update.
+**When something goes wrong,** the job fails and nothing is saved, so the report only ever shows checked data. GitHub emails a notification. This covers a failed check, the data site staying unreachable after five tries with growing waits (an outage is never mistaken for "not published yet") and a failing test. Tests run before every update.
 
 ---
 
@@ -122,7 +122,7 @@ pip install -r requirements.txt
 python -m src.download    # about 130 MB from the Electricity Authority; skips files already downloaded
 python -m src.pipeline    # about 20 seconds
 python -m src.weekly      # optional: fetch 2026 prices, check them and refresh the weekly report
-python -m pytest          # 53 tests, no download needed
+python -m pytest          # 55 tests, no download needed
 ```
 
 ---
@@ -187,7 +187,7 @@ The full list of 21 events, with wind and thermal output at each peak, is in `da
 | Node | Fixed schedule | Upper limit | Share captured |
 |-|-:|-:|-:|
 | Benmore | $4,758 | $59,462 | 8% |
-| Otahuhu | $28,322 | $80,282 | 35% |
+| Otahuhu | $28,322 | $80,283 | 35% |
 
 **Load shifting:** a business on spot prices moving 1 MWh of daily use from 17:00–19:00 to 02:00–04:00 would have saved $24,096 at Otahuhu (the move paid off on 317 days) and $11,130 at Benmore (272 days).
 
@@ -212,15 +212,25 @@ The regression can't see the conditions that actually move prices (lake levels, 
 
 ## Excel model
 
-[`excel/NZ_Energy_Market_Model.xlsx`](excel/NZ_Energy_Market_Model.xlsx) is the first version's workbook: summary statistics with AVERAGEIF, MAXIFS and MINIFS, PivotTables, PivotCharts and a dashboard sheet. It was built on the original 364-day dataset, so its averages are 145.64 / 153.38. They matched the original SQL and Python results exactly.
+[`excel/NZ_Energy_Market_Model.xlsx`](excel/NZ_Energy_Market_Model.xlsx) is a self-contained workbook built from the cleaned 2025 data. It has no external links, and every summary figure is a live formula that matches the Python results exactly.
 
-Its ±10% "demand" scenario scales the average price by 0.9 or 1.1. Treat it as a formula exercise, not a forecast: the spike analysis shows price responds to supply conditions far more than one-for-one with demand.
+| Sheet | Contents |
+|-|-|
+| About | Purpose, source, units and a linked guide to every sheet |
+| Dashboard | Headline figures and four charts driven by the Summary formulas |
+| Summary | Statistics by node, month and hour with AVERAGEIFS, MAXIFS, MINIFS, COUNTIFS and AGGREGATE; the spike threshold is an input |
+| Calculator | What-if for battery and load-shift value: change battery size, efficiency or MWh shifted, and the annual figures recalculate from actual 2025 daily prices |
+| Spike Events | All 21 events with peak price, the other node's price, wind and thermal output |
+| Monthly Pivot | PivotTable of average price by month and node |
+| Daily Windows, Data | Daily overnight/evening prices and the full 35,040-row price table |
+
+The first version's workbook scaled the average price by ±10% as a "demand scenario". The Calculator replaces it with a what-if grounded in real prices.
 
 ---
 
 ## Tests and CI
 
-53 pytest tests run on small generated files, so CI needs no downloads. They cover:
+55 pytest tests run on small generated files, so CI needs no downloads. They cover:
 
 * both daylight-saving days
 * duplicate and conflicting price rows
@@ -230,7 +240,7 @@ Its ±10% "demand" scenario scales the average price by 0.9 or 1.1. Treat it as 
 * the battery optimiser against hand calculations
 * date-matched forecast baselines
 * the full pipeline and database
-* the weekly job: incremental updates, every quality check failing on bad data, and a site outage saving nothing
+* the weekly job: incremental updates, every quality check failing on bad data, retries on a slow data site, and an outage saving nothing
 
 GitHub Actions runs them on Python 3.12 and 3.13 on every push, and again before each weekly update.
 

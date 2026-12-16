@@ -31,8 +31,18 @@ from src import config
 
 USER_AGENT = "nz-energy-market-analysis (portfolio project; python urllib)"
 
+#: The EMI site can be slow or briefly unavailable. Each request is tried this
+#: many times, waiting longer after each failure (15 s, 30 s, 60 s, 120 s).
+RETRIES = 5
+#: Failures worth retrying. A 404 (file not published) is never retried.
+NETWORK_ERRORS = (urllib.error.URLError, TimeoutError, ConnectionError)
 
-def _fetch(url: str, dest: Path, retries: int = 3) -> Path:
+
+def _wait(attempt: int) -> None:
+    time.sleep(min(15 * 2 ** (attempt - 1), 120))
+
+
+def _fetch(url: str, dest: Path, retries: int = RETRIES) -> Path:
     """Download ``url`` to ``dest`` (via a temporary file, so a failed download leaves nothing behind)."""
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.with_suffix(dest.suffix + ".part")
@@ -44,21 +54,20 @@ def _fetch(url: str, dest: Path, retries: int = 3) -> Path:
                     out.write(chunk)
             tmp.replace(dest)
             return dest
-        except urllib.error.HTTPError:
+        except urllib.error.HTTPError as exc:
             tmp.unlink(missing_ok=True)
-            raise
+            if exc.code < 500 or attempt == retries:
+                raise
         except NETWORK_ERRORS:
             tmp.unlink(missing_ok=True)
             if attempt == retries:
                 raise
-            time.sleep(2 * attempt)
+            print(f"    retrying {url.rsplit('/', 1)[-1]} (attempt {attempt + 1} of {retries})")
+            _wait(attempt)
     raise RuntimeError("unreachable")
 
 
-NETWORK_ERRORS = (urllib.error.URLError, TimeoutError, ConnectionError)
-
-
-def _exists(url: str, retries: int = 3) -> bool:
+def _exists(url: str, retries: int = RETRIES) -> bool:
     """True if ``url`` is published, False if the server says it isn't (404).
 
     Any other failure (timeout, server error) is retried and then raised, so an
@@ -72,12 +81,12 @@ def _exists(url: str, retries: int = 3) -> bool:
         except urllib.error.HTTPError as exc:
             if exc.code == 404:
                 return False
-            if attempt == retries:
+            if exc.code < 500 or attempt == retries:
                 raise
         except NETWORK_ERRORS:
             if attempt == retries:
                 raise
-        time.sleep(2 * attempt)
+        _wait(attempt)
     raise RuntimeError("unreachable")
 
 

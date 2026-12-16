@@ -58,7 +58,7 @@ def simple_schedule(prices: pd.DataFrame,
         rows.append({"node": node, "trading_date": date, "month": day["month"].iloc[0],
                      "charge_price": buy, "discharge_price": sell,
                      "margin": energy_mwh * (sell * efficiency - buy)})
-    return pd.DataFrame(rows).round(2)
+    return pd.DataFrame(rows)  # unrounded: totals are rounded once, at the end
 
 
 def best_day(day_prices: np.ndarray,
@@ -92,7 +92,7 @@ def perfect_foresight(prices: pd.DataFrame, **battery) -> pd.DataFrame:
     for (node, date), day in prices.sort_values("period_start_utc").groupby(["node", "trading_date"]):
         rows.append({"node": node, "trading_date": date, "month": day["month"].iloc[0],
                      "margin": best_day(day["price"].to_numpy(dtype=float), **battery)})
-    return pd.DataFrame(rows).round(2)
+    return pd.DataFrame(rows)  # unrounded: totals are rounded once, at the end
 
 
 def battery_summary(prices: pd.DataFrame) -> pd.DataFrame:

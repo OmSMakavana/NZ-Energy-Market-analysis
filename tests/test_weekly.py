@@ -133,3 +133,48 @@ def test_an_outage_is_not_mistaken_for_an_unpublished_file(monkeypatch):
     monkeypatch.setattr("time.sleep", lambda s: None)
     with pytest.raises(TimeoutError):
         download._exists("https://example.invalid/file.csv")
+
+
+def test_downloads_retry_patiently_then_succeed(tmp_path, monkeypatch):
+    import io
+
+    from src import download
+
+    calls, waits = [], []
+
+    class Response(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+    def flaky(request, timeout):
+        calls.append(request.full_url)
+        if len(calls) < 3:
+            raise TimeoutError("timed out")
+        return Response(b"TradingDate\n")
+
+    monkeypatch.setattr("urllib.request.urlopen", flaky)
+    monkeypatch.setattr("time.sleep", waits.append)
+    dest = download._fetch("https://example.invalid/f.csv", tmp_path / "f.csv")
+    assert dest.read_bytes() == b"TradingDate\n"
+    assert waits == [15, 30]  # waits grow between attempts
+    assert not (tmp_path / "f.csv.part").exists()
+
+
+def test_missing_file_is_not_retried(monkeypatch):
+    import urllib.error
+
+    from src import download
+
+    calls = []
+
+    def not_found(request, timeout):
+        calls.append(1)
+        raise urllib.error.HTTPError(request.full_url, 404, "Not Found", None, None)
+
+    monkeypatch.setattr("urllib.request.urlopen", not_found)
+    monkeypatch.setattr("time.sleep", lambda s: None)
+    assert download._exists("https://example.invalid/f.csv") is False
+    assert calls == [1]

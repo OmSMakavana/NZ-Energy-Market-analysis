@@ -27,6 +27,8 @@ The two nodes compare a generation-rich region with a demand-heavy one. A schedu
 | Battery margin, fixed daily schedule ($/yr) | 4,758 | 28,322 |
 | Saving from shifting 1 MWh/day off-peak ($/yr) | 11,130 | 24,096 |
 
+A spike event is a run of consecutive trading periods at or above $500/MWh at one node, so one event can cover several spike periods. This is why the 21 events on the dashboard's overview card are fewer than the spike periods counted in the month table.
+
 1. **Auckland pays more and spikes harder.** Otahuhu averaged $7.72/MWh more than Benmore and had 17 of the 21 spike events. Benmore was the dearer node only in March and April.
 2. **High prices line up with gas and coal.** Month by month, the average price tracks the share of power from gas, coal and diesel almost exactly (correlation 0.97) and moves against the hydro share (−0.88). February to April, the most expensive months, were also the months most reliant on thermal generation.
 3. **Spikes happen when the wind drops.** Compared with ordinary periods at the same hour of day, spike periods had **224 MW less wind** and **202 MW more gas, coal and diesel**, on a busier grid (+273 MW total generation).
